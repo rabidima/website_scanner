@@ -356,6 +356,27 @@
       } catch (e) { return ""; }
     }
 
+    // Add the sign-up to the Klaviyo Email List (public client API, no private key).
+    // Fire-and-forget: a Klaviyo failure must never block the unlock.
+    function subscribeKlaviyo(email) {
+      try {
+        fetch("https://a.klaviyo.com/client/subscriptions?company_id=Y5CbMZ", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "revision": "2024-10-15" },
+          body: JSON.stringify({
+            data: {
+              type: "subscription",
+              attributes: {
+                custom_source: "marketpulse",
+                profile: { data: { type: "profile", attributes: { email: email } } }
+              },
+              relationships: { list: { data: { type: "list", id: "Vnguuc" } } }
+            }
+          })
+        }).catch(function () {});
+      } catch (e) {}
+    }
+
     function submitLead(email, onSuccess, onError) {
       fetch(API_BASE + "/api/lead", {
         method: "POST",
@@ -370,6 +391,7 @@
             setToken(r.data.token);
             expMs = decodeTokenExp(r.data.token);
           }
+          subscribeKlaviyo(email);
           onSuccess(expMs);
         })
         .catch(function () { onError("Network error — try again in a moment."); });
@@ -813,7 +835,7 @@
         upsellForm.style.display = "";
         upsellForm.reset();
       }
-      upsellGuarantee.textContent = "No card required · unsubscribe anytime";
+      upsellGuarantee.textContent = "By entering your email you get unlimited scans, the free Growth Guide, and one quick win a week from 48 Hour Digital. Unsubscribe anytime.";
       upsellError.style.display = "none";
 
       var graders = { techstack: gradeTechStack, cwv: gradePsi, seo: gradeSeo, ai: gradeAi };
